@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CYSERA — Securing the Decentralized Aurora</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --black: #000000;
+      --neon-green: #00ff88;
+      --neon-green-dim: #00ff8840;
+      --deep-blue: #0066ff;
+      --deep-blue-dim: #0066ff30;
+      --violet: #8b5cf6;
+      --violet-dim: #8b5cf630;
+      --red-accent: #ff3366;
+      --white: #ffffff;
+      --grey: #a0aec0;
+      --dark-panel: #0a0a0a;
+      --border-glow: rgba(0,255,136,0.15);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: #000;
+      color: #fff;
+      font-family: 'Rajdhani', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ─── Custom Cursor ─── */
+    .cursor {
+      position: fixed;
+      width: 12px; height: 12px;
+      background: var(--neon-green);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+      box-shadow: 0 0 10px var(--neon-green), 0 0 30px var(--neon-green-dim);
+    }
+    .cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1px solid rgba(0,255,136,0.4);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease-out, width 0.3s, height 0.3s;
+    }
+    body:hover .cursor { opacity: 1; }
+
+    /* ─── Scanline Overlay ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,255,136,0.015) 2px,
+        rgba(0,255,136,0.015) 4px
+      );
+      pointer-events: none;
+      z-index: 1000;
+      animation: scanlineShift 8s linear infinite;
+    }
+    @keyframes scanlineShift {
+      0% { background-position: 0 0; }
+      100% { background-position: 0 100px; }
+    }
+
+    /* ─── Noise Texture ─── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      opacity: 0.4;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* ─── Aurora Background ─── */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .aurora-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      animation: auroraFloat 20s ease-in-out infinite alternate;
+    }
+    .blob-1 {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(0,255,136,0.12) 0%, transparent 70%);
+      top: -20%; left: -10%;
+      animation-delay: 0s;
+    }
+    .blob-2 {
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(0,102,255,0.10) 0%, transparent 70%);
+      top: 20%; right: -15%;
+      animation-delay: -7s;
+    }
+    .blob-3 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(139,92,246,0.08) 0%, transparent 70%);
+      bottom: 10%; left: 30%;
+      animation-delay: -14s;
+    }
+    .blob-4 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(255,51,102,0.06) 0%, transparent 70%);
+      top: 60%; left: 5%;
+      animation-delay: -5s;
+    }
+    @keyframes auroraFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(40px, -60px) scale(1.1); }
+      66% { transform: translate(-30px, 40px) scale(0.95); }
+      100% { transform: translate(20px, 20px) scale(1.05); }
+    }
+
+    /* ─── Grid Overlay ─── */
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 60px;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(0,255,136,0.1);
+    }
+    .nav-logo {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.4rem;
+      font-weight: 900;
+      letter-spacing: 0.15em;
+      background: linear-gradient(90deg, var(--neon-green), var(--deep-blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .nav-logo span {
+      font-size: 0.7rem;
+      font-weight: 400;
+      letter-spacing: 0.3em;
+      display: block;
+      background: linear-gradient(90deg, rgba(0,255,136,0.7), rgba(0,102,255,0.7));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-top: -4px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 40px;
+      list-style: none;
+    }
+    .nav-links a {
+      color: rgba(255,255,255,0.6);
+      text-decoration: none;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: color 0.3s, text-shadow 0.3s;
+    }
+    .nav-links a:hover {
+      color: var(--neon-green);
+      text-shadow: 0 0 20px var(--neon-green);
+    }
+    .nav-cta {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 10px 24px;
+      border: 1px solid var(--neon-green);
+      color: var(--neon-green);
+      text-decoration: none;
+      text-transform: uppercase;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .nav-cta::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--neon-green);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s;
+      z-index: -1;
+    }
+    .nav-cta:hover { color: #000; box-shadow: 0 0 30px var(--neon-green-dim); }
+    .nav-cta:hover::before { transform: scaleX(1); }
+
+    /* ─── SECTIONS WRAPPER ─── */
+    main { position: relative; z-index: 2; }
+
+    /* ─── HERO ─── */
+    #hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 120px 40px 80px;
+      position: relative;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--neon-green);
+      border: 1px solid rgba(0,255,136,0.3);
+      padding: 6px 16px;
+      margin-bottom: 32px;
+      animation: badgePulse 3s ease-in-out infinite;
+    }
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--neon-green);
+      box-shadow: 0 0 8px var(--neon-green);
+      animation: dot-blink 1.5s ease-in-out infinite;
+    }
+    @keyframes dot-blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+    @keyframes badgePulse { 0%,100%{box-shadow:0 0 10px var(--neon-green-dim);} 50%{box-shadow:0 0 25px var(--neon-green-dim), 0 0 50px var(--neon-green-dim);} }
+
+    .hero-headline {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(2.8rem, 7vw, 6rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      margin-bottom: 28px;
+      position: relative;
+    }
+    .hero-headline .line1 { display: block; color: #fff; }
+    .hero-headline .line2 {
+      display: block;
+      background: linear-gradient(90deg, var(--neon-green) 0%, var(--deep-blue) 50%, var(--violet) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      background-size: 200% auto;
+      animation: gradientShift 4s ease-in-out infinite alternate;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% center; }
+      100% { background-position: 100% center; }
+    }
+
+    .hero-sub {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: clamp(1rem, 2.5vw, 1.3rem);
+      font-weight: 400;
+      color: rgba(255,255,255,0.5);
+      max-width: 680px;
+      line-height: 1.7;
+      margin-bottom: 48px;
+      letter-spacing: 0.03em;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 80px;
+    }
+    .btn-primary {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 16px 40px;
+      background: linear-gradient(135deg, var(--neon-green), var(--deep-blue));
+      color: #000;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s;
+      box-shadow: 0 0 30px rgba(0,255,136,0.3), 0 0 60px rgba(0,102,255,0.15);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 50px rgba(0,255,136,0.5), 0 0 100px rgba(0,102,255,0.25);
+      transform: translateY(-2px);
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      top: -50%; left: -60%;
+      width: 40%; height: 200%;
+      background: rgba(255,255,255,0.3);
+      transform: skewX(-20deg);
+      transition: left 0.5s;
+    }
+    .btn-primary:hover::after { left: 120%; }
+
+    .btn-outline {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 16px 40px;
+      border: 1px solid rgba(255,255,255,0.25);
+      color: rgba(255,255,255,0.8);
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-outline::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.05);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s;
+    }
+    .btn-outline:hover { border-color: rgba(255,255,255,0.6); color: #fff; }
+    .btn-outline:hover::before { transform: scaleX(1); }
+
+    /* Hero Stats */
+    .hero-stats {
+      display: flex;
+      gap: 60px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .stat-item {
+      text-align: center;
+      position: relative;
+    }
+    .stat-item::after {
+      content: '';
+      position: absolute;
+      right: -30px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 1px;
+      height: 40px;
+      background: rgba(255,255,255,0.1);
+    }
+    .stat-item:last-child::after { display: none; }
+    .stat-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.8rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--neon-green), var(--deep-blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* Scroll indicator */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      animation: bounce 2s ease-in-out infinite;
+    }
+    .scroll-indicator span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      color: rgba(255,255,255,0.3);
+    }
+    .scroll-line {
+      width: 1px;
+      height: 50px;
+      background: linear-gradient(to bottom, var(--neon-green), transparent);
+    }
+    @keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0);} 50%{transform:translateX(-50%) translateY(10px);} }
+
+    /* ─── SECTION COMMONS ─── */
+    section { position: relative; z-index: 2; }
+    .section-wrap { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+    .section-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      color: var(--neon-green);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      opacity: 0.8;
+    }
+    .section-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+      line-height: 1.1;
+    }
+    .section-desc {
+      font-size: 1.05rem;
+      color: rgba(255,255,255,0.45);
+      max-width: 540px;
+      line-height: 1.7;
+      letter-spacing: 0.02em;
+    }
+
+    /* ─── FEATURES ─── */
+    #features { padding: 120px 0; }
+    .features-header { margin-bottom: 70px; }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+    .feature-card {
+      background: rgba(10,10,10,0.8);
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 48px 40px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.4s, transform 0.4s;
+      cursor: default;
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--card-glow, transparent);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .feature-card:hover { border-color: var(--card-accent, var(--neon-green)); transform: translateY(-4px); }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-card:nth-child(1) {
+      --card-accent: var(--neon-green);
+      --card-glow: linear-gradient(135deg, rgba(0,255,136,0.04) 0%, transparent 60%);
+    }
+    .feature-card:nth-child(2) {
+      --card-accent: var(--deep-blue);
+      --card-glow: linear-gradient(135deg, rgba(0,102,255,0.04) 0%, transparent 60%);
+    }
+    .feature-card:nth-child(3) {
+      --card-accent: var(--violet);
+      --card-glow: linear-gradient(135deg, rgba(139,92,246,0.04) 0%, transparent 60%);
+    }
+    .feature-icon {
+      width: 56px; height: 56px;
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 28px;
+      position: relative;
+      font-size: 1.5rem;
+      transition: border-color 0.4s, box-shadow 0.4s;
+    }
+    .feature-card:nth-child(1) .feature-icon { border-color: rgba(0,255,136,0.3); }
+    .feature-card:nth-child(2) .feature-icon { border-color: rgba(0,102,255,0.3); }
+    .feature-card:nth-child(3) .feature-icon { border-color: rgba(139,92,246,0.3); }
+    .feature-card:hover .feature-icon { box-shadow: 0 0 20px var(--card-accent); }
+
+    .feature-num {
+      position: absolute;
+      top: 24px; right: 24px;
+      font-family: 'Orbitron', monospace;
+      font-size: 0.6rem;
+      color: rgba(255,255,255,0.15);
+      letter-spacing: 0.2em;
+    }
+    .feature-name {
+      font-family: 'Orbitron', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      margin-bottom: 14px;
+      color: #fff;
+    }
+    .feature-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      padding: 3px 10px;
+      margin-bottom: 16px;
+      display: inline-block;
+    }
+    .feature-card:nth-child(1) .feature-tag { color: var(--neon-green); background: rgba(0,255,136,0.08); border: 1px solid rgba(0,255,136,0.2); }
+    .feature-card:nth-child(2) .feature-tag { color: var(--deep-blue); background: rgba(0,102,255,0.08); border: 1px solid rgba(0,102,255,0.2); }
+    .feature-card:nth-child(3) .feature-tag { color: var(--violet); background: rgba(139,92,246,0.08); border: 1px solid rgba(139,92,246,0.2); }
+
+    .feature-desc {
+      font-size: 0.95rem;
+      color: rgba(255,255,255,0.45);
+      line-height: 1.7;
+    }
+    .feature-list {
+      list-style: none;
+      margin-top: 24px;
+    }
+    .feature-list li {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.35);
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .feature-list li::before {
+      content: '▸';
+      color: var(--card-accent);
+      font-size: 0.6rem;
+    }
+
+    /* ─── TOKENOMICS ─── */
+    #tokenomics {
+      padding: 120px 0;
+      background: linear-gradient(180deg, transparent, rgba(0,102,255,0.03) 50%, transparent);
+    }
+    .token-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: start;
+    }
+    .token-ticker {
+      font-family: 'Orbitron', monospace;
+      font-size: 4rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--neon-green), var(--deep-blue), var(--violet));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+    .token-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.3em;
+      color: rgba(255,255,255,0.35);
+      text-transform: uppercase;
+      margin-bottom: 36px;
+    }
+    .token-supply-row {
+      display: flex;
+      gap: 40px;
+      margin-bottom: 40px;
+    }
+    .supply-item {}
+    .supply-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .supply-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.15em;
+      color: rgba(255,255,255,0.3);
+      margin-top: 4px;
+    }
+
+    /* Token Bar */
+    .token-bar-wrap { margin-bottom: 14px; }
+    .token-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+    .bar-name { color: rgba(255,255,255,0.5); }
+    .bar-pct { color: var(--neon-green); }
+    .bar-track {
+      height: 3px;
+      background: rgba(255,255,255,0.06);
+      position: relative;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      position: absolute;
+      left: 0; top: 0;
+      transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .bar-green { background: linear-gradient(90deg, var(--neon-green), rgba(0,255,136,0.4)); box-shadow: 0 0 10px rgba(0,255,136,0.5); }
+    .bar-blue { background: linear-gradient(90deg, var(--deep-blue), rgba(0,102,255,0.4)); box-shadow: 0 0 10px rgba(0,102,255,0.5); }
+    .bar-violet { background: linear-gradient(90deg, var(--violet), rgba(139,92,246,0.4)); box-shadow: 0 0 10px rgba(139,92,246,0.5); }
+    .bar-red { background: linear-gradient(90deg, var(--red-accent), rgba(255,51,102,0.4)); box-shadow: 0 0 10px rgba(255,51,102,0.4); }
+    .bar-white { background: linear-gradient(90deg, rgba(255,255,255,0.7), rgba(255,255,255,0.2)); }
+
+    /* Utility Cards */
+    .utility-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .utility-card {
+      border: 1px solid rgba(255,255,255,0.07);
+      padding: 24px 20px;
+      background: rgba(10,10,10,0.7);
+      position: relative;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .utility-card:hover { border-color: rgba(0,255,136,0.25); box-shadow: 0 0 30px rgba(0,255,136,0.05); }
+    .utility-icon { font-size: 1.4rem; margin-bottom: 10px; }
+    .utility-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .utility-desc {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.35);
+      line-height: 1.5;
+    }
+    .utility-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 0%;
+      height: 1px;
+      background: var(--neon-green);
+      transition: width 0.4s;
+    }
+    .utility-card:hover::after { width: 100%; }
+
+    /* ─── ROADMAP ─── */
+    #roadmap {
+      padding: 120px 0;
+    }
+    .roadmap-header { margin-bottom: 80px; }
+    .roadmap-timeline {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+    }
+    .roadmap-timeline::before {
+      content: '';
+      position: absolute;
+      top: 32px;
+      left: 16.66%;
+      right: 16.66%;
+      height: 1px;
+      background: linear-gradient(90deg, var(--neon-green), var(--deep-blue), var(--violet));
+      z-index: 0;
+    }
+    .phase-card {
+      padding: 0 30px;
+      position: relative;
+      z-index: 1;
+    }
+    .phase-dot {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 30px;
+      position: relative;
+      font-family: 'Orbitron', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .phase-dot-1 {
+      background: rgba(0,0,0,0.9);
+      border: 2px solid var(--neon-green);
+      color: var(--neon-green);
+      box-shadow: 0 0 30px rgba(0,255,136,0.3), 0 0 60px rgba(0,255,136,0.1);
+    }
+    .phase-dot-2 {
+      background: rgba(0,0,0,0.9);
+      border: 2px solid var(--deep-blue);
+      color: var(--deep-blue);
+      box-shadow: 0 0 30px rgba(0,102,255,0.3), 0 0 60px rgba(0,102,255,0.1);
+    }
+    .phase-dot-3 {
+      background: rgba(0,0,0,0.9);
+      border: 2px solid var(--violet);
+      color: var(--violet);
+      box-shadow: 0 0 30px rgba(139,92,246,0.3), 0 0 60px rgba(139,92,246,0.1);
+    }
+    .phase-dot::before {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 1px solid;
+      animation: dotPulse 3s ease-in-out infinite;
+      opacity: 0.4;
+    }
+    .phase-dot-1::before { border-color: var(--neon-green); }
+    .phase-dot-2::before { border-color: var(--deep-blue); }
+    .phase-dot-3::before { border-color: var(--violet); }
+    @keyframes dotPulse { 0%,100%{transform:scale(1);opacity:0.4;} 50%{transform:scale(1.15);opacity:0;} }
+
+    .phase-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.25em;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .phase-1 .phase-label { color: var(--neon-green); }
+    .phase-2 .phase-label { color: var(--deep-blue); }
+    .phase-3 .phase-label { color: var(--violet); }
+
+    .phase-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 20px;
+      color: #fff;
+    }
+    .phase-period {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+      letter-spacing: 0.15em;
+      text-align: center;
+      margin-bottom: 24px;
+      color: rgba(255,255,255,0.25);
+    }
+    .phase-items { list-style: none; }
+    .phase-items li {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.45);
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      line-height: 1.4;
+    }
+    .phase-items li .dot-mark { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+    .phase-1 .dot-mark { background: var(--neon-green); box-shadow: 0 0 6px var(--neon-green); }
+    .phase-2 .dot-mark { background: var(--deep-blue); box-shadow: 0 0 6px var(--deep-blue); }
+    .phase-3 .dot-mark { background: var(--violet); box-shadow: 0 0 6px var(--violet); }
+
+    .phase-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.15em;
+      margin-top: 20px;
+      padding: 4px 12px;
+    }
+    .status-live { color: var(--neon-green); border: 1px solid rgba(0,255,136,0.25); background: rgba(0,255,136,0.05); }
+    .status-build { color: var(--deep-blue); border: 1px solid rgba(0,102,255,0.25); background: rgba(0,102,255,0.05); }
+    .status-plan { color: var(--violet); border: 1px solid rgba(139,92,246,0.25); background: rgba(139,92,246,0.05); }
+    .phase-status::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: dot-blink 1.5s ease-in-out infinite; }
+
+    /* ─── CTA BANNER ─── */
+    #cta-banner {
+      padding: 100px 0;
+      text-align: center;
+      background: linear-gradient(180deg, transparent, rgba(0,255,136,0.02) 50%, transparent);
+    }
+    .cta-banner-inner { max-width: 700px; margin: 0 auto; }
+    .cta-headline {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+    .cta-sub {
+      color: rgba(255,255,255,0.4);
+      font-size: 1rem;
+      margin-bottom: 40px;
+      line-height: 1.6;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding: 60px 40px 40px;
+      position: relative;
+      z-index: 2;
+    }
+    .footer-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 50px;
+      gap: 60px;
+      flex-wrap: wrap;
+    }
+    .footer-brand {}
+    .footer-logo {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.3rem;
+      font-weight: 900;
+      letter-spacing: 0.15em;
+      background: linear-gradient(90deg, var(--neon-green), var(--deep-blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+    .footer-tagline {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: rgba(255,255,255,0.25);
+      letter-spacing: 0.15em;
+      max-width: 280px;
+      line-height: 1.6;
+    }
+    .footer-socials {
+      display: flex;
+      gap: 16px;
+      margin-top: 28px;
+    }
+    .social-btn {
+      width: 42px; height: 42px;
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255,255,255,0.4);
+      text-decoration: none;
+      transition: all 0.3s;
+      font-size: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .social-btn:hover { border-color: var(--neon-green); color: var(--neon-green); box-shadow: 0 0 20px rgba(0,255,136,0.2); }
+    .footer-links-group {}
+    .footer-group-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+    .footer-link-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .footer-link-list a {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.45);
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+    .footer-link-list a:hover { color: var(--neon-green); }
+    .footer-bottom {
+      border-top: 1px solid rgba(255,255,255,0.05);
+      padding-top: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer-copy {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+      color: rgba(255,255,255,0.2);
+      letter-spacing: 0.1em;
+    }
+    .footer-chain {
+      display: flex;
+      gap: 16px;
+    }
+    .chain-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.15em;
+      color: rgba(0,255,136,0.4);
+      border: 1px solid rgba(0,255,136,0.15);
+      padding: 4px 12px;
+    }
+
+    /* ─── REVEAL ANIMATION ─── */
+    .reveal { opacity: 0; transform: translateY(30px); }
+    .reveal.active { opacity: 1; transform: translateY(0); transition: opacity 0.7s ease, transform 0.7s ease; }
+
+    /* ─── GLITCH EFFECT ─── */
+    .glitch {
+      position: relative;
+    }
+    .glitch::before, .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+    }
+    .glitch::before {
+      left: 2px;
+      background: linear-gradient(90deg, var(--neon-green), var(--deep-blue), var(--violet));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+      animation: glitch1 4s infinite;
+    }
+    .glitch::after {
+      left: -2px;
+      background: linear-gradient(90deg, var(--violet), var(--red-accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+      animation: glitch2 4s infinite;
+    }
+    @keyframes glitch1 {
+      0%,90%,100%{transform:translateX(0);}
+      92%{transform:translateX(-3px);}
+      94%{transform:translateX(3px);}
+      96%{transform:translateX(0);}
+    }
+    @keyframes glitch2 {
+      0%,90%,100%{transform:translateX(0);}
+      92%{transform:translateX(3px);}
+      94%{transform:translateX(-3px);}
+      96%{transform:translateX(0);}
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 900px) {
+      nav { padding: 16px 24px; }
+      .nav-links { display: none; }
+      .features-grid { grid-template-columns: 1fr; }
+      .token-layout { grid-template-columns: 1fr; gap: 48px; }
+      .roadmap-timeline { grid-template-columns: 1fr; gap: 48px; }
+      .roadmap-timeline::before { display: none; }
+      .phase-card { padding: 0; }
+      .footer-top { flex-direction: column; }
+    }
+    @media (max-width: 600px) {
+      .section-wrap { padding: 0 20px; }
+      .hero-stats { gap: 30px; }
+      .stat-item::after { display: none; }
+      .utility-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Custom Cursor -->
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- Aurora Background -->
+  <div class="aurora-bg">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+    <div class="aurora-blob blob-4"></div>
+  </div>
+
+  <!-- Grid Overlay -->
+  <div class="grid-overlay"></div>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">
+      CYSERA
+      <span>AI CYBER SECURITY</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#features">Protocol</a></li>
+      <li><a href="#tokenomics">Tokenomics</a></li>
+      <li><a href="#roadmap">Roadmap</a></li>
+    </ul>
+    <a href="#" class="nav-cta">Launch App</a>
+  </nav>
+
+  <main>
+    <!-- ══ HERO ══ -->
+    <section id="hero">
+      <div class="hero-badge">SYSTEM ONLINE — AURORA PROTOCOL v2.4.1</div>
+
+      <h1 class="hero-headline">
+        <span class="line1">Securing the</span>
+        <span class="line2 glitch" data-text="Decentralized Aurora">Decentralized Aurora</span>
+      </h1>
+
+      <p class="hero-sub">
+        Next-gen AI-powered cybersecurity protocols protecting Smart Contracts and Web3 ecosystems in real-time. CYSERA sees what others miss.
+      </p>
+
+      <div class="hero-cta">
+        <a href="#" class="btn-primary">Launch App</a>
+        <a href="#" class="btn-outline">Read Whitepaper</a>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-num">$2.4B+</div>
+          <div class="stat-label">TVL Protected</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">14,000+</div>
+          <div class="stat-label">Contracts Audited</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">99.97%</div>
+          <div class="stat-label">Threat Detection Rate</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">&lt;200ms</div>
+          <div class="stat-label">Response Time</div>
+        </div>
+      </div>
+
+      <div class="scroll-indicator">
+        <span>SCROLL</span>
+        <div class="scroll-line"></div>
+      </div>
+    </section>
+
+    <!-- ══ FEATURES ══ -->
+    <section id="features">
+      <div class="section-wrap">
+        <div class="features-header reveal">
+          <div class="section-tag">// CORE PROTOCOL</div>
+          <h2 class="section-title">Three Pillars of<br><span style="background:linear-gradient(90deg,var(--neon-green),var(--deep-blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Web3 Defense</span></h2>
+          <p class="section-desc">CYSERA's multi-layered security architecture operates at every level of the decentralized stack.</p>
+        </div>
+
+        <div class="features-grid">
+          <!-- Card 1 -->
+          <div class="feature-card reveal">
+            <span class="feature-num">01</span>
+            <div class="feature-icon">🛡️</div>
+            <div class="feature-tag">AI AUDIT ENGINE</div>
+            <div class="feature-name">CYSERA Shield</div>
+            <p class="feature-desc">Automated AI-powered smart contract analysis deployed before production. Detects reentrancy attacks, flash loan exploits, and logic vulnerabilities in milliseconds.</p>
+            <ul class="feature-list">
+              <li><span class="dot-mark"></span>Static + dynamic analysis combined</li>
+              <li><span class="dot-mark"></span>EVM & non-EVM compatible</li>
+              <li><span class="dot-mark"></span>Formal verification layer</li>
+              <li><span class="dot-mark"></span>Gas optimization included</li>
+            </ul>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="feature-card reveal">
+            <span class="feature-num">02</span>
+            <div class="feature-icon">📡</div>
+            <div class="feature-tag">LIVE MONITOR</div>
+            <div class="feature-name">Aurora Monitor</div>
+            <p class="feature-desc">Interactive real-time dashboard with on-chain anomaly detection. Visualizes transaction flows, whale movements, and suspicious patterns across 20+ networks simultaneously.</p>
+            <ul class="feature-list">
+              <li><span class="dot-mark"></span>Cross-chain surveillance</li>
+              <li><span class="dot-mark"></span>MEV & sandwich attack alerts</li>
+              <li><span class="dot-mark"></span>AI threat scoring engine</li>
+              <li><span class="dot-mark"></span>Webhook & API integration</li>
+            </ul>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="feature-card reveal">
+            <span class="feature-num">03</span>
+            <div class="feature-icon">🔐</div>
+            <div class="feature-tag">DEFI INSURANCE</div>
+            <div class="feature-name">Cyber Insurance Pool</div>
+            <p class="feature-desc">Decentralized liquidity pool providing on-chain insurance coverage for hack damage mitigation. Governed by $CYRA holders with automated claim processing.</p>
+            <ul class="feature-list">
+              <li><span class="dot-mark"></span>Permissionless coverage</li>
+              <li><span class="dot-mark"></span>Zero-latency claim settlement</li>
+              <li><span class="dot-mark"></span>Risk-weighted pool model</li>
+              <li><span class="dot-mark"></span>Staking yield for LPs</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TOKENOMICS ══ -->
+    <section id="tokenomics">
+      <div class="section-wrap">
+        <div class="token-layout">
+          <!-- Left -->
+          <div>
+            <div class="section-tag reveal">// $CYRA TOKEN</div>
+            <div class="token-ticker reveal">$CYRA</div>
+            <div class="token-name reveal">CYSERA PROTOCOL TOKEN</div>
+
+            <div class="token-supply-row reveal">
+              <div class="supply-item">
+                <div class="supply-val">500M</div>
+                <div class="supply-key">TOTAL SUPPLY</div>
+              </div>
+              <div class="supply-item">
+                <div class="supply-val">ERC-20</div>
+                <div class="supply-key">TOKEN STANDARD</div>
+              </div>
+              <div class="supply-item">
+                <div class="supply-val">MULTI</div>
+                <div class="supply-key">CHAIN SUPPORT</div>
+              </div>
+            </div>
+
+            <div class="reveal">
+              <div class="token-bar-wrap">
+                <div class="token-bar-label"><span class="bar-name">Community & Ecosystem</span><span class="bar-pct">40%</span></div>
+                <div class="bar-track"><div class="bar-fill bar-green" style="width:40%"></div></div>
+              </div>
+              <div class="token-bar-wrap">
+                <div class="token-bar-label"><span class="bar-name">Protocol Treasury</span><span class="bar-pct">20%</span></div>
+                <div class="bar-track"><div class="bar-fill bar-blue" style="width:20%"></div></div>
+              </div>
+              <div class="token-bar-wrap">
+                <div class="token-bar-label"><span class="bar-name">Team & Advisors</span><span class="bar-pct">15%</span></div>
+                <div class="bar-track"><div class="bar-fill bar-violet" style="width:15%"></div></div>
+              </div>
+              <div class="token-bar-wrap">
+                <div class="token-bar-label"><span class="bar-name">Insurance Pool</span><span class="bar-pct">15%</span></div>
+                <div class="bar-track"><div class="bar-fill bar-red" style="width:15%"></div></div>
+              </div>
+              <div class="token-bar-wrap">
+                <div class="token-bar-label"><span class="bar-name">Public Sale</span><span class="bar-pct">10%</span></div>
+                <div class="bar-track"><div class="bar-fill bar-white" style="width:10%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Utility -->
+          <div>
+            <div class="section-tag reveal">// TOKEN UTILITY</div>
+            <h2 class="section-title reveal" style="margin-bottom:32px;">What Powers<br>the Protocol</h2>
+
+            <div class="utility-grid reveal">
+              <div class="utility-card">
+                <div class="utility-icon">🗳️</div>
+                <div class="utility-title">Governance</div>
+                <div class="utility-desc">Vote on protocol upgrades, security parameters, and treasury allocation. Every $CYRA holder has a voice.</div>
+              </div>
+              <div class="utility-card">
+                <div class="utility-icon">💎</div>
+                <div class="utility-title">Staking Rewards</div>
+                <div class="utility-desc">Stake $CYRA to earn protocol revenue. Insurance pool premiums distributed to active stakers.</div>
+              </div>
+              <div class="utility-card">
+                <div class="utility-icon">⚡</div>
+                <div class="utility-title">Audit Payments</div>
+                <div class="utility-desc">Pay for CYSERA Shield audits using $CYRA. Burned on use — deflationary by design.</div>
+              </div>
+              <div class="utility-card">
+                <div class="utility-icon">🏷️</div>
+                <div class="utility-title">Holder Discounts</div>
+                <div class="utility-desc">Up to 50% discount on all CYSERA services. Tiered benefits based on staking tier level.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ ROADMAP ══ -->
+    <section id="roadmap">
+      <div class="section-wrap">
+        <div class="roadmap-header text-center reveal" style="text-align:center;">
+          <div class="section-tag" style="justify-content:center;">// DEPLOYMENT TIMELINE</div>
+          <h2 class="section-title">The Path to<br><span style="background:linear-gradient(90deg,var(--neon-green),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Full Sovereignty</span></h2>
+        </div>
+
+        <div class="roadmap-timeline">
+          <!-- Phase 1 -->
+          <div class="phase-card phase-1 reveal">
+            <div class="phase-dot phase-dot-1">P1</div>
+            <div class="phase-label">PHASE 01</div>
+            <div class="phase-title">Genesis Protocol</div>
+            <div class="phase-period">Q1 – Q2 2025</div>
+            <ul class="phase-items">
+              <li><span class="dot-mark"></span>Core AI audit engine launch</li>
+              <li><span class="dot-mark"></span>CYSERA Shield beta (EVM)</li>
+              <li><span class="dot-mark"></span>$CYRA token generation event</li>
+              <li><span class="dot-mark"></span>Community & DAO foundation</li>
+              <li><span class="dot-mark"></span>First 100 contract audits</li>
+            </ul>
+            <span class="phase-status status-live">COMPLETED</span>
+          </div>
+
+          <!-- Phase 2 -->
+          <div class="phase-card phase-2 reveal">
+            <div class="phase-dot phase-dot-2">P2</div>
+            <div class="phase-label">PHASE 02</div>
+            <div class="phase-title">Aurora Expansion</div>
+            <div class="phase-period">Q3 – Q4 2025</div>
+            <ul class="phase-items">
+              <li><span class="dot-mark"></span>Aurora Monitor mainnet launch</li>
+              <li><span class="dot-mark"></span>Cross-chain surveillance (20+ chains)</li>
+              <li><span class="dot-mark"></span>Insurance Pool v1 deployment</li>
+              <li><span class="dot-mark"></span>Staking & governance activation</li>
+              <li><span class="dot-mark"></span>Enterprise API program</li>
+            </ul>
+            <span class="phase-status status-build">IN PROGRESS</span>
+          </div>
+
+          <!-- Phase 3 -->
+          <div class="phase-card phase-3 reveal">
+            <div class="phase-dot phase-dot-3">P3</div>
+            <div class="phase-label">PHASE 03</div>
+            <div class="phase-title">Sovereign Cyber Layer</div>
+            <div class="phase-period">Q1 – Q2 2026</div>
+            <ul class="phase-items">
+              <li><span class="dot-mark"></span>Autonomous AI threat response</li>
+              <li><span class="dot-mark"></span>CYSERA L2 security chain</li>
+              <li><span class="dot-mark"></span>Real-time hack prevention engine</li>
+              <li><span class="dot-mark"></span>Cross-protocol insurance mesh</li>
+              <li><span class="dot-mark"></span>Global DeFi security standard</li>
+            </ul>
+            <span class="phase-status status-plan">PLANNED</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ CTA BANNER ══ -->
+    <section id="cta-banner">
+      <div class="section-wrap">
+        <div class="cta-banner-inner reveal">
+          <div class="section-tag" style="justify-content:center;">// JOIN THE PROTOCOL</div>
+          <h2 class="cta-headline">
+            The DeFi Security<br>
+            <span style="background:linear-gradient(90deg,var(--neon-green),var(--deep-blue),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Layer is Live</span>
+          </h2>
+          <p class="cta-sub">Protect your protocol. Earn from security. Govern the future. CYSERA is the cybersecurity primitive Web3 has been waiting for.</p>
+          <div class="hero-cta" style="margin-bottom:0;">
+            <a href="#" class="btn-primary">Launch App</a>
+            <a href="#" class="btn-outline">Join Discord</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ══ FOOTER ══ -->
+  <footer>
+    <div class="footer-wrap">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="footer-logo">CYSERA</div>
+          <div class="footer-tagline">Next-gen AI-powered cybersecurity for Web3 & DeFi ecosystems. Securing the decentralized aurora.</div>
+          <div class="footer-socials">
+            <!-- X/Twitter -->
+            <a href="#" class="social-btn" title="Twitter/X">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </a>
+            <!-- Telegram -->
+            <a href="#" class="social-btn" title="Telegram">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 1 0 23.888 12 12 12 0 0 0 11.944 0zm3.49 7.28-1.82 8.57c-.13.6-.48.74-.97.46l-2.72-2-1.31 1.26c-.14.14-.27.26-.54.26l.19-2.76 5-4.52c.22-.19-.05-.3-.34-.11l-6.17 3.88-2.65-.83c-.58-.18-.59-.58.12-.86l10.34-3.99c.48-.17.9.12.85.61z"/></svg>
+            </a>
+            <!-- Discord -->
+            <a href="#" class="social-btn" title="Discord">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.08.111 18.1.12 18.12a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+            </a>
+            <!-- GitHub -->
+            <a href="#" class="social-btn" title="GitHub">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:60px;flex-wrap:wrap;">
+          <div class="footer-links-group">
+            <div class="footer-group-title">Protocol</div>
+            <ul class="footer-link-list">
+              <li><a href="#">CYSERA Shield</a></li>
+              <li><a href="#">Aurora Monitor</a></li>
+              <li><a href="#">Insurance Pool</a></li>
+              <li><a href="#">API Docs</a></li>
+            </ul>
+          </div>
+          <div class="footer-links-group">
+            <div class="footer-group-title">Governance</div>
+            <ul class="footer-link-list">
+              <li><a href="#">$CYRA Token</a></li>
+              <li><a href="#">DAO Forum</a></li>
+              <li><a href="#">Proposals</a></li>
+              <li><a href="#">Staking</a></li>
+            </ul>
+          </div>
+          <div class="footer-links-group">
+            <div class="footer-group-title">Resources</div>
+            <ul class="footer-link-list">
+              <li><a href="#">Whitepaper</a></li>
+              <li><a href="#">Audit Reports</a></li>
+              <li><a href="#">Bug Bounty</a></li>
+              <li><a href="#">Blog</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div class="footer-copy">© 2025 CYSERA PROTOCOL. ALL RIGHTS RESERVED. NOT FINANCIAL ADVICE.</div>
+        <div class="footer-chain">
+          <span class="chain-badge">ETHEREUM</span>
+          <span class="chain-badge">SOLANA</span>
+          <span class="chain-badge">BNB CHAIN</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ─── Custom Cursor ───
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    function animateCursor() {
+      cursor.style.left = mx + 'px';
+      cursor.style.top = my + 'px';
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px';
+      ring.style.top = ry + 'px';
+      requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+    document.querySelectorAll('a, button').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursor.style.width = '20px'; cursor.style.height = '20px';
+        ring.style.width = '56px'; ring.style.height = '56px';
+        cursor.style.background = 'var(--neon-green)';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursor.style.width = '12px'; cursor.style.height = '12px';
+        ring.style.width = '36px'; ring.style.height = '36px';
+      });
+    });
+
+    // ─── Scroll Reveal ───
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => {
+            entry.target.classList.add('active');
+          }, 100);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    reveals.forEach(el => observer.observe(el));
+
+    // ─── Staggered Children ───
+    document.querySelectorAll('.features-grid .feature-card').forEach((card, i) => {
+      card.style.transitionDelay = (i * 0.12) + 's';
+    });
+    document.querySelectorAll('.utility-grid .utility-card').forEach((card, i) => {
+      card.style.transitionDelay = (i * 0.08) + 's';
+    });
+    document.querySelectorAll('.roadmap-timeline .phase-card').forEach((card, i) => {
+      card.style.transitionDelay = (i * 0.15) + 's';
+    });
+
+    // ─── Nav Scroll Effect ───
+    window.addEventListener('scroll', () => {
+      const nav = document.querySelector('nav');
+      if (window.scrollY > 60) {
+        nav.style.background = 'rgba(0,0,0,0.92)';
+        nav.style.borderBottomColor = 'rgba(0,255,136,0.08)';
+      } else {
+        nav.style.background = 'rgba(0,0,0,0.6)';
+      }
+    });
+
+    // ─── Animated Count-up for Stats ───
+    function countUp(el, target, suffix = '') {
+      let start = 0;
+      const isDecimal = target.toString().includes('.');
+      const numeric = parseFloat(target);
+      const duration = 2000;
+      const step = numeric / (duration / 16);
+      function update() {
+        start += step;
+        if (start >= numeric) {
+          el.textContent = target + suffix;
+          return;
+        }
+        el.textContent = (isDecimal ? start.toFixed(2) : Math.floor(start)).toLocaleString() + suffix;
+        requestAnimationFrame(update);
+      }
+      update();
+    }
+
+    // ─── Hero entrance animation ───
+    window.addEventListener('load', () => {
+      const badge = document.querySelector('.hero-badge');
+      const h1 = document.querySelector('.hero-headline');
+      const sub = document.querySelector('.hero-sub');
+      const cta = document.querySelector('.hero-cta');
+      const stats = document.querySelector('.hero-stats');
+      [badge, h1, sub, cta, stats].forEach((el, i) => {
+        if (!el) return;
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(24px)';
+        el.style.transition = `opacity 0.7s ease ${i * 0.12}s, transform 0.7s ease ${i * 0.12}s`;
+        setTimeout(() => {
+          el.style.opacity = '1';
+          el.style.transform = 'translateY(0)';
+        }, 100);
+      });
+    });
+  </script>
+</body>
+</html>
